@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Result Calculator</title>
+<style>
+/* ============================================================
+     BASIC RESET
+     ============================================================ */
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  /* ============================================================
+     PAGE BACKGROUND
+     A professional education-themed photo with a colored
+     gradient overlay so text/cards stay readable.
+     ============================================================ */
+  html, body {
+    min-height: 100vh;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    position: relative;
+    overflow-x: hidden;
+    color: #fff;
+    background-color: #5b6fd6; /* fallback color while image loads */
+    background-image:
+      linear-gradient(135deg, rgba(30, 41, 99, 0.72), rgba(118, 75, 162, 0.65)),
+      url('https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1920&q=80');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+  }
+
+  /* Decorative floating glass blobs in the background */
+  body::before,
+  body::after {
+    content: '';
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(10px);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  body::before {
+    width: 320px;
+    height: 320px;
+    background: rgba(255, 255, 255, 0.12);
+    top: -90px;
+    left: -90px;
+    animation: floatBlob 10s ease-in-out infinite;
+  }
+
+  body::after {
+    width: 260px;
+    height: 260px;
+    background: rgba(255, 255, 255, 0.10);
+    bottom: -70px;
+    right: -70px;
+    animation: floatBlob 12s ease-in-out infinite reverse;
+  }
+
+  @keyframes floatBlob {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(40px, 30px) scale(1.1); }
+  }
+
+  /* ============================================================
+     APP LAYOUT WRAPPER
+     Two-column "professional" layout:
+     left = input form, right = report/result panel
+     ============================================================ */
+  .app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 980px;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 22px;
+    animation: fadeIn 0.6s ease-in-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ============================================================
+     GLASSMORPHISM PANEL (shared style for both columns)
+     ============================================================ */
+  .panel {
+    background: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 8px 32px rgba(31, 38, 135, 0.25);
+  }
+
+  /* ============================================================
+     HEADER
+     ============================================================ */
+  .brand {
+    grid-column: 1 / -1;
+    text-align: center;
+    margin-bottom: 4px;
+    position: relative;
+  }
+
+  .brand h1 {
+    font-size: 28px;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  }
+
+  .brand .subtitle {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 13.5px;
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+
+  /* ---------- Dark mode toggle ---------- */
+  .theme-toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    flex: none;
+    width: auto;
+    padding: 8px 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.3s, transform 0.2s;
+  }
+
+  .theme-toggle:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: translateY(-2px);
+  }
+
+  /* ---------- Dark mode theme ---------- */
+  body.dark-mode {
+    background-color: #0f1117;
+    background-image:
+      linear-gradient(135deg, rgba(10, 12, 24, 0.85), rgba(35, 20, 60, 0.85)),
+      url('https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1920&q=80');
+    color: #f1f1f5;
+  }
+
+  body.dark-mode .panel {
+    background: rgba(20, 22, 35, 0.55);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
+  body.dark-mode .input-group input,
+  body.dark-mode .subject-row input {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #f1f1f5;
+  }
+
+  body.dark-mode .input-group input:focus,
+  body.dark-mode .subject-row input:focus {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+
+  body.dark-mode .theme-toggle {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+
+  /* ============================================================
+     SECTION HEADINGS
+     ============================================================ */
+  .panel h2 {
+    font-size: 16px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  }
+
+  /* ============================================================
+     STUDENT INFO FIELDS (Name / Roll No / Class)
+     ============================================================ */
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .info-grid .full-width {
+    grid-column: 1 / -1;
+  }
+
+  /* ============================================================
+     INPUT GROUPS (subject name + marks)
+     ============================================================ */
+  .input-group {
+    margin-bottom: 12px;
+  }
+
+  .input-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: 14px;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  }
+
+  .subject-row {
+    display: grid;
+    grid-template-columns: 1.4fr 0.8fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .input-group input,
+  .subject-row input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 10px;
+    font-size: 14.5px;
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+    transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+  }
+
+  .input-group input::placeholder,
+  .subject-row input::placeholder {
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  /* Highlight input when focused */
+  .input-group input:focus,
+  .subject-row input:focus {
+    outline: none;
+    border-color: rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.32);
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
+  }
+
+  /* Small hint text under marks fields */
+  .field-hint {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.65);
+    margin-top: 4px;
+  }
+
+  /* ============================================================
+     BUTTONS
+     ============================================================ */
+  .btn-group {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  button {
+    flex: 1;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15.5px;
+    font-weight: bold;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+  }
+
+  /* Shine sweep effect on hover */
+  button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -75%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    transform: skewX(-25deg);
+    transition: left 0.6s ease;
+  }
+
+  button:hover::before {
+    left: 125%;
+  }
+
+  button:hover {
+    transform: translateY(-3px);
+  }
+
+  button:active {
+    transform: translateY(0) scale(0.96);
+  }
+
+  .calc-btn {
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+    box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);
+  }
+
+  .calc-btn:hover {
+    opacity: 0.95;
+    box-shadow: 0 8px 24px rgba(79, 172, 254, 0.55);
+  }
+
+  .reset-btn {
+    background: rgba(255, 255, 255, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+  }
+
+  .reset-btn:hover {
+    background: rgba(255, 255, 255, 0.32);
+    box-shadow: 0 8px 20px rgba(255, 255, 255, 0.15);
+  }
+
+  .print-btn {
+    background: linear-gradient(135deg, #34d399, #10b981);
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+    margin-top: 14px;
+    display: none; /* shown only after a result exists */
+  }
+
+  .print-btn.show {
+    display: block;
+  }
+
+  .print-btn:hover {
+    opacity: 0.95;
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.55);
+  }
+
+  /* ============================================================
+     ERROR MESSAGE
+     ============================================================ */
+  .error {
+    color: #ffd6d6;
+    background: rgba(255, 0, 0, 0.15);
+    border: 1px solid rgba(255, 100, 100, 0.4);
+    padding: 9px 11px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-top: 6px;
+    display: none;
+  }
+
+  /* ============================================================
+     RIGHT PANEL: REPORT / RESULT AREA
+     ============================================================ */
+  .report-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Placeholder shown before calculation */
+  .placeholder {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.8);
+    padding: 30px 10px;
+  }
+
+  .placeholder p {
+    font-size: 13.5px;
+    line-height: 1.6;
+    max-width: 280px;
+  }
+
+  /* Result content (hidden until calculated) */
+  #resultContent {
+    display: none;
+  }
+
+  #resultContent.show {
+    display: block;
+    animation: slideUp 0.5s ease-in-out;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Student summary line in report */
+  .report-student {
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.9);
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .report-student strong {
+    color: #fff;
+  }
+
+  /* ---------- Summary cards (Total / %, Grade, Status) ---------- */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .result-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .result-card:hover {
+    transform: translateY(-3px);
+  }
+
+  .result-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .result-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  .result-value {
+    font-size: 17px;
+    font-weight: bold;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Distinct color accents per card type */
+  .card-total {
+    background: linear-gradient(135deg, rgba(79, 172, 254, 0.25), rgba(0, 242, 254, 0.15));
+    border-color: rgba(79, 172, 254, 0.4);
+  }
+
+  .card-percentage {
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(236, 72, 153, 0.15));
+    border-color: rgba(168, 85, 247, 0.4);
+  }
+
+  .card-grade {
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.25), rgba(251, 146, 60, 0.15));
+    border-color: rgba(250, 204, 21, 0.4);
+  }
+
+  .card-status {
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.25), rgba(16, 185, 129, 0.15));
+    border-color: rgba(34, 197, 94, 0.4);
+  }
+
+  .card-status.fail-bg {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.25), rgba(220, 38, 38, 0.15));
+    border-color: rgba(239, 68, 68, 0.4);
+  }
+
+  /* Grade text colors */
+  .grade-A { color: #69f0ae !important; }
+  .grade-B { color: #82b1ff !important; }
+  .grade-C { color: #ffe57f !important; }
+  .grade-D { color: #ffab40 !important; }
+  .grade-F { color: #ff8a80 !important; }
+
+  .status-pass { color: #69f0ae !important; }
+  .status-fail { color: #ff8a80 !important; }
+
+  /* ---------- Subject-wise table ---------- */
+  .table-wrap {
+    margin-bottom: 16px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  thead th {
+    background: rgba(255, 255, 255, 0.18);
+    text-align: left;
+    padding: 9px 12px;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  tbody td {
+    padding: 9px 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    color: #fff;
+  }
+
+  tbody tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  td.grade-cell {
+    font-weight: bold;
+    text-align: center;
+  }
+
+  /* ---------- Bar chart (per-subject performance) ---------- */
+  .chart-wrap {
+    margin-bottom: 6px;
+  }
+
+  .chart-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    height: 150px;
+    padding: 0 4px 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+  }
+
+  .chart-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+  }
+
+  .chart-bar {
+    width: 60%;
+    border-radius: 6px 6px 0 0;
+    background: linear-gradient(180deg, #4facfe, #00f2fe);
+    transition: height 0.8s ease;
+    box-shadow: 0 2px 10px rgba(79, 172, 254, 0.4);
+    height: 0%; /* animated to actual value via JS */
+  }
+
+  .chart-value {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.9);
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+
+  .chart-labels {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .chart-label {
+    flex: 1;
+    text-align: center;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.8);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ---------- Pie chart ---------- */
+  .pie-wrap {
+    margin-top: 22px;
+  }
+
+  .pie-container {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  #pieChart {
+    flex-shrink: 0;
+    transform: rotate(-90deg);
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.2));
+  }
+
+  .pie-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-width: 140px;
+  }
+
+  .pie-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #fff;
+  }
+
+  .pie-legend-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .pie-legend-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ============================================================
+     RESPONSIVE DESIGN
+     ============================================================ */
+
+  /* Fix background performance on mobile (fixed attachment is laggy on iOS) */
+  @media (max-width: 900px) {
+    body {
+      background-attachment: scroll;
+    }
+  }
+
+  /* Stack the two panels on tablets and phones */
+  @media (max-width: 900px) {
+    .app {
+      grid-template-columns: 1fr;
+      max-width: 520px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    body {
+      padding: 14px;
+      align-items: flex-start;
+      padding-top: 26px;
+    }
+
+    .panel {
+      padding: 20px;
+      border-radius: 16px;
+    }
+
+    .brand h1 {
+      font-size: 21px;
+    }
+
+    .brand .subtitle {
+      font-size: 12px;
+    }
+
+    .info-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .subject-row {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .btn-group {
+      flex-direction: column;
+    }
+
+    .summary-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .result-value {
+      font-size: 15px;
+    }
+
+    .chart-bars {
+      height: 120px;
+    }
+
+    body::before {
+      width: 180px;
+      height: 180px;
+    }
+    body::after {
+      width: 150px;
+      height: 150px;
+    }
+  }
+
+  /* ============================================================
+     PRINT STYLES — clean printable report
+     ============================================================ */
+  @media print {
+    body {
+      background: #fff !important;
+      color: #111 !important;
+      padding: 0;
+      display: block;
+    }
+
+    body::before, body::after { display: none; }
+
+    .form-panel, .placeholder, .btn-group, .print-btn, .theme-toggle {
+      display: none !important;
+    }
+
+    .app {
+      display: block;
+      max-width: 100%;
+    }
+
+    .panel {
+      background: #fff !important;
+      border: none !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      color: #111 !important;
+      padding: 10px;
+    }
+
+    .brand h1, .brand .subtitle,
+    .report-student, .report-student strong,
+    .result-label, .result-value,
+    thead th, tbody td, .chart-label, .chart-value,
+    .panel h2 {
+      color: #111 !important;
+      text-shadow: none !important;
+    }
+
+    .result-card, .table-wrap, thead th, tbody tr:nth-child(even) {
+      background: #f3f4f6 !important;
+      border-color: #ddd !important;
+    }
+
+    .chart-bar {
+      background: #4facfe !important;
+      box-shadow: none !important;
+    }
+
+    .pie-legend-item {
+      color: #111 !important;
+    }
+
+    #pieChart {
+      filter: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ HEADER ============ -->
+  <div class="brand">
+    <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle dark mode">Dark Mode</button>
+    <h1>Student Result Calculator</h1>
+    <p class="subtitle" style="font-weight: 700; font-size: 16px; letter-spacing: 0.5px;">J J MAGDUM COLLEGE OF ENGINEERING, JAYSINGPUR</p>
+  </div>
+
+  <!-- ============ LEFT PANEL: INPUT FORM ============ -->
+  <div class="panel form-panel">
+    <h2>Student & Marks Details</h2>
+
+    <!-- Student information -->
+    <div class="info-grid">
+      <div class="input-group full-width">
+        <label for="studentName">Student Name</label>
+        <input type="text" id="studentName" placeholder="e.g. Aanya Sharma">
+      </div>
+      <div class="input-group">
+        <label for="rollNo">Roll Number</label>
+        <input type="text" id="rollNo" placeholder="e.g. 24">
+      </div>
+      <div class="input-group">
+        <label for="className">Class / Grade</label>
+        <input type="text" id="className" placeholder="e.g. 10th - A">
+      </div>
+    </div>
+
+    <!-- Subject name + marks rows -->
+    <div class="subject-row">
+      <div class="input-group">
+        <label for="subName1">Subject 1 Name</label>
+        <input type="text" id="subName1" placeholder="e.g. Mathematics">
+      </div>
+      <div class="input-group">
+        <label for="sub1">Marks (0-100)</label>
+        <input type="number" id="sub1" placeholder="e.g. 85">
+      </div>
+    </div>
+
+    <div class="subject-row">
+      <div class="input-group">
+        <label for="subName2">Subject 2 Name</label>
+        <input type="text" id="subName2" placeholder="e.g. Science">
+      </div>
+      <div class="input-group">
+        <label for="sub2">Marks (0-100)</label>
+        <input type="number" id="sub2" placeholder="e.g. 78">
+      </div>
+    </div>
+
+    <div class="subject-row">
+      <div class="input-group">
+        <label for="subName3">Subject 3 Name</label>
+        <input type="text" id="subName3" placeholder="e.g. English">
+      </div>
+      <div class="input-group">
+        <label for="sub3">Marks (0-100)</label>
+        <input type="number" id="sub3" placeholder="e.g. 90">
+      </div>
+    </div>
+
+    <div class="subject-row">
+      <div class="input-group">
+        <label for="subName4">Subject 4 Name</label>
+        <input type="text" id="subName4" placeholder="e.g. Social Studies">
+      </div>
+      <div class="input-group">
+        <label for="sub4">Marks (0-100)</label>
+        <input type="number" id="sub4" placeholder="e.g. 70">
+      </div>
+    </div>
+
+    <div class="subject-row">
+      <div class="input-group">
+        <label for="subName5">Subject 5 Name</label>
+        <input type="text" id="subName5" placeholder="e.g. Computer Science">
+      </div>
+      <div class="input-group">
+        <label for="sub5">Marks (0-100)</label>
+        <input type="number" id="sub5" placeholder="e.g. 95">
+      </div>
+    </div>
+
+    <p class="field-hint">All marks must be numbers between 0 and 100. Subject names are optional — defaults will be used if left blank.</p>
+
+    <!-- Error message shown if input is invalid -->
+    <p class="error" id="errorMsg">Please enter valid marks between 0 and 100 for all subjects.</p>
+
+    <!-- Buttons -->
+    <div class="btn-group">
+      <button class="calc-btn" onclick="calculateResult()">Calculate Result</button>
+      <button class="reset-btn" onclick="resetForm()">Reset</button>
+    </div>
+  </div>
+
+  <!-- ============ RIGHT PANEL: REPORT / RESULT ============ -->
+  <div class="panel report-panel">
+    <h2>Result Report</h2>
+
+    <!-- Shown before any calculation -->
+    <div class="placeholder" id="placeholder">
+      <p>Fill in the marks on the left and click <strong>Calculate Result</strong> to generate a detailed report with grades, status, and a performance chart.</p>
+    </div>
+
+    <!-- Result content (hidden until calculated) -->
+    <div id="resultContent">
+
+      <!-- Student summary -->
+      <div class="report-student" id="reportStudent"></div>
+
+      <!-- Summary cards -->
+      <div class="summary-grid">
+        <div class="result-card card-total">
+          <div class="result-text">
+            <span class="result-label">Total Marks</span>
+            <span class="result-value" id="totalMarks">-</span>
+          </div>
+        </div>
+
+        <div class="result-card card-percentage">
+          <div class="result-text">
+            <span class="result-label">Percentage</span>
+            <span class="result-value" id="percentage">-</span>
+          </div>
+        </div>
+
+        <div class="result-card card-grade">
+          <div class="result-text">
+            <span class="result-label">Overall Grade</span>
+            <span class="result-value" id="grade">-</span>
+          </div>
+        </div>
+
+        <div class="result-card card-status">
+          <div class="result-text">
+            <span class="result-label">Status</span>
+            <span class="result-value" id="status">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subject-wise table -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Marks</th>
+              <th>Grade</th>
+            </tr>
+          </thead>
+          <tbody id="subjectTableBody">
+            <!-- Rows generated by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Bar chart -->
+      <div class="chart-wrap">
+        <h2 style="font-size:14px; margin-bottom:10px;">Subject-wise Performance</h2>
+        <div class="chart-bars" id="chartBars">
+          <!-- Bars generated by JavaScript -->
+        </div>
+        <div class="chart-labels" id="chartLabels">
+          <!-- Labels generated by JavaScript -->
+        </div>
+      </div>
+
+      <!-- Pie chart -->
+      <div class="chart-wrap pie-wrap">
+        <h2 style="font-size:14px; margin-bottom:10px;">Marks Distribution</h2>
+        <div class="pie-container">
+          <svg id="pieChart" viewBox="0 0 100 100" width="160" height="160">
+            <!-- Pie slices generated by JavaScript -->
+          </svg>
+          <div class="pie-legend" id="pieLegend">
+            <!-- Legend generated by JavaScript -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Print / Download report button -->
+    <button class="print-btn" id="printBtn" onclick="window.print()">Print / Save Report as PDF</button>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+     GRADE RULES
+     Each rule has a minimum percentage and the grade/label/
+     color-class that applies at or above that percentage.
+     Rules are checked from highest to lowest.
+     ============================================================ */
+  const gradeRules = [
+    { min: 90, grade: 'A+', cls: 'grade-A' },
+    { min: 80, grade: 'A',  cls: 'grade-A' },
+    { min: 70, grade: 'B',  cls: 'grade-B' },
+    { min: 60, grade: 'C',  cls: 'grade-C' },
+    { min: 40, grade: 'D',  cls: 'grade-D' },
+    { min: 0,  grade: 'F',  cls: 'grade-F' }
+  ];
+
+  // Find the grade rule for a given percentage
+  function getGrade(percentage) {
+    for (const rule of gradeRules) {
+      if (percentage >= rule.min) return rule;
+    }
+    return gradeRules[gradeRules.length - 1];
+  }
+
+  /* ============================================================
+     MAIN FUNCTION: Calculate Result
+     ============================================================ */
+  function calculateResult() {
+    const ids = ['sub1', 'sub2', 'sub3', 'sub4', 'sub5'];
+    const nameIds = ['subName1', 'subName2', 'subName3', 'subName4', 'subName5'];
+    const marks = [];
+    const subjectNames = [];
+
+    const errorMsg = document.getElementById('errorMsg');
+    const placeholder = document.getElementById('placeholder');
+    const resultContent = document.getElementById('resultContent');
+    const printBtn = document.getElementById('printBtn');
+
+    let isValid = true;
+
+    // Validate each marks field (must be a number between 0 and 100)
+    for (let i = 0; i < ids.length; i++) {
+      const value = document.getElementById(ids[i]).value;
+
+      if (value === '' || isNaN(value) || value < 0 || value > 100) {
+        isValid = false;
+        break;
+      }
+      marks.push(Number(value));
+
+      // Use custom subject name if provided, otherwise default "Subject N"
+      const nameVal = document.getElementById(nameIds[i]).value.trim();
+      subjectNames.push(nameVal !== '' ? nameVal : 'Subject ' + (i + 1));
+    }
+
+    // If validation fails, show error and hide the report
+    if (!isValid) {
+      errorMsg.style.display = 'block';
+      placeholder.style.display = 'flex';
+      resultContent.classList.remove('show');
+      printBtn.classList.remove('show');
+      return;
+    } else {
+      errorMsg.style.display = 'none';
+    }
+
+    // ---------- Overall Calculations ----------
+    const total = marks.reduce((sum, m) => sum + m, 0);
+    const maxTotal = ids.length * 100;
+    const percentage = (total / maxTotal) * 100;
+    const overall = getGrade(percentage);
+
+    // Pass/Fail Logic: Fail if any subject < 33 OR overall percentage < 40
+    const anySubjectFailed = marks.some(m => m < 33);
+    const status = (anySubjectFailed || percentage < 40) ? 'FAIL' : 'PASS';
+
+    // ---------- Student Summary Line ----------
+    const name = document.getElementById('studentName').value.trim() || 'Student';
+    const roll = document.getElementById('rollNo').value.trim();
+    const cls = document.getElementById('className').value.trim();
+
+    let summaryParts = ['<strong>' + escapeHtml(name) + '</strong>'];
+    if (roll) summaryParts.push('Roll No: ' + escapeHtml(roll));
+    if (cls) summaryParts.push('Class: ' + escapeHtml(cls));
+    document.getElementById('reportStudent').innerHTML = summaryParts.join(' &nbsp;|&nbsp; ');
+
+    // ---------- Summary Cards ----------
+    document.getElementById('totalMarks').textContent = total + ' / ' + maxTotal;
+    document.getElementById('percentage').textContent = percentage.toFixed(2) + '%';
+
+    const gradeEl = document.getElementById('grade');
+    gradeEl.textContent = overall.grade;
+    gradeEl.className = 'result-value ' + overall.cls;
+
+    const statusEl = document.getElementById('status');
+    const statusCard = document.querySelector('.card-status');
+
+    statusEl.textContent = status;
+
+    if (status === 'PASS') {
+      statusEl.className = 'result-value status-pass';
+      statusCard.classList.remove('fail-bg');
+    } else {
+      statusEl.className = 'result-value status-fail';
+      statusCard.classList.add('fail-bg');
+    }
+
+    // ---------- Subject-wise Table ----------
+    const tableBody = document.getElementById('subjectTableBody');
+    tableBody.innerHTML = ''; // clear old rows
+
+    marks.forEach((m, i) => {
+      const subjGrade = getGrade(m); // grade for this individual subject
+      const row = document.createElement('tr');
+      row.innerHTML =
+        '<td>' + escapeHtml(subjectNames[i]) + '</td>' +
+        '<td>' + m + ' / 100</td>' +
+        '<td class="grade-cell ' + subjGrade.cls + '">' + subjGrade.grade + '</td>';
+      tableBody.appendChild(row);
+    });
+
+    // ---------- Bar Chart ----------
+    const chartBars = document.getElementById('chartBars');
+    const chartLabels = document.getElementById('chartLabels');
+    chartBars.innerHTML = '';
+    chartLabels.innerHTML = '';
+
+    marks.forEach((m, i) => {
+      // Column containing the value label + bar
+      const col = document.createElement('div');
+      col.className = 'chart-col';
+
+      const valueLabel = document.createElement('div');
+      valueLabel.className = 'chart-value';
+      valueLabel.textContent = m;
+
+      const bar = document.createElement('div');
+      bar.className = 'chart-bar';
+      // Height set after a tiny delay so the CSS transition animates
+      bar.style.height = '0%';
+
+      col.appendChild(valueLabel);
+      col.appendChild(bar);
+      chartBars.appendChild(col);
+
+      // Animate to actual height (percentage of 100 marks)
+      setTimeout(() => { bar.style.height = m + '%'; }, 50);
+
+      // Subject name label below the chart
+      const label = document.createElement('div');
+      label.className = 'chart-label';
+      label.textContent = subjectNames[i];
+      chartLabels.appendChild(label);
+    });
+
+    // ---------- Pie Chart ----------
+    renderPieChart(marks, subjectNames);
+
+    // ---------- Show the report ----------
+    placeholder.style.display = 'none';
+    resultContent.classList.remove('show');
+    void resultContent.offsetWidth; // restart animation
+    resultContent.classList.add('show');
+    printBtn.classList.add('show');
+  }
+
+  /* ============================================================
+     PIE CHART
+     Draws an SVG pie chart showing each subject's share of the
+     total marks scored, plus a colored legend.
+     ============================================================ */
+  const pieColors = ['#4facfe', '#a855f7', '#fbbf24', '#34d399', '#f87171'];
+
+  function renderPieChart(marks, subjectNames) {
+    const pie = document.getElementById('pieChart');
+    const legend = document.getElementById('pieLegend');
+    pie.innerHTML = '';
+    legend.innerHTML = '';
+
+    const total = marks.reduce((sum, m) => sum + m, 0);
+
+    // If everything is zero, draw a neutral full circle
+    if (total === 0) {
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', '50');
+      circle.setAttribute('cy', '50');
+      circle.setAttribute('r', '50');
+      circle.setAttribute('fill', 'rgba(255,255,255,0.15)');
+      pie.appendChild(circle);
+      return;
+    }
+
+    let cumulativePercent = 0;
+
+    marks.forEach((m, i) => {
+      const percent = m / total;
+      const slice = createPieSlice(cumulativePercent, cumulativePercent + percent, pieColors[i % pieColors.length]);
+      pie.appendChild(slice);
+      cumulativePercent += percent;
+
+      // Legend entry
+      const item = document.createElement('div');
+      item.className = 'pie-legend-item';
+
+      const swatch = document.createElement('span');
+      swatch.className = 'pie-legend-swatch';
+      swatch.style.background = pieColors[i % pieColors.length];
+
+      const text = document.createElement('span');
+      text.className = 'pie-legend-text';
+      const pct = ((m / total) * 100).toFixed(1);
+      text.textContent = subjectNames[i] + ': ' + m + ' marks (' + pct + '%)';
+
+      item.appendChild(swatch);
+      item.appendChild(text);
+      legend.appendChild(item);
+    });
+  }
+
+  // Helper: build one pie slice as an SVG path between two percentages (0-1)
+  function createPieSlice(startPercent, endPercent, color) {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+
+    // Full circle edge case
+    if (endPercent - startPercent >= 0.9999) {
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', '50');
+      circle.setAttribute('cy', '50');
+      circle.setAttribute('r', '50');
+      circle.setAttribute('fill', color);
+      return circle;
+    }
+
+    const start = getCoordinatesForPercent(startPercent);
+    const end = getCoordinatesForPercent(endPercent);
+    const largeArc = (endPercent - startPercent) > 0.5 ? 1 : 0;
+
+    const d = [
+      'M 50 50',
+      'L ' + (50 + start.x * 50) + ' ' + (50 + start.y * 50),
+      'A 50 50 0 ' + largeArc + ' 1 ' + (50 + end.x * 50) + ' ' + (50 + end.y * 50),
+      'Z'
+    ].join(' ');
+
+    path.setAttribute('d', d);
+    path.setAttribute('fill', color);
+    return path;
+  }
+
+  function getCoordinatesForPercent(percent) {
+    const angle = percent * 2 * Math.PI;
+    return { x: Math.cos(angle), y: Math.sin(angle) };
+  }
+
+  /* ============================================================
+     DARK MODE TOGGLE
+     ============================================================ */
+  function toggleTheme() {
+    const isDark = document.body.classList.toggle('dark-mode');
+    document.getElementById('themeToggle').textContent = isDark ? 'Light Mode' : 'Dark Mode';
+  }
+
+  /* ============================================================
+     RESET FUNCTION
+     ============================================================ */
+  function resetForm() {
+    // Clear marks and student info
+    ['sub1','sub2','sub3','sub4','sub5','studentName','rollNo','className'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+
+    // Clear subject name fields (placeholders will show again)
+    ['subName1','subName2','subName3','subName4','subName5'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+
+    document.getElementById('errorMsg').style.display = 'none';
+
+    // Hide report, show placeholder again
+    document.getElementById('resultContent').classList.remove('show');
+    document.getElementById('placeholder').style.display = 'flex';
+    document.getElementById('printBtn').classList.remove('show');
+
+    // Clear pie chart
+    document.getElementById('pieChart').innerHTML = '';
+    document.getElementById('pieLegend').innerHTML = '';
+
+    // Reset status card styling
+    document.querySelector('.card-status').classList.remove('fail-bg');
+  }
+
+  /* ============================================================
+     Small helper: escape user text before inserting into HTML
+     (prevents broken layout if someone types < or > etc.)
+     ============================================================ */
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+</script>
+
+</body>
+</html>
